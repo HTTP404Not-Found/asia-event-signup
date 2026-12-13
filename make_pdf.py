@@ -89,7 +89,7 @@ BODY = f"""
       <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 29 項測試。</li>
     </ol></td></tr>
 <tr><th>目前部署狀態</th><td>
-    <span class="note" style="display:inline-block">✅ <b>已完成串接並實測</b>：Apps Script 已部署為 Web App
+    <span class="note" style="display:inline-block">✅ <b>已串接上線：連線與資料寫入皆實測通過</b>　<span class="small">（但成功訊息的筆數顯示有 Bug，修正版<b>尚待重新部署</b>，詳见下方 ⚠）</span>：Apps Script 已部署為 Web App
     （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
     線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報 <code>registered</code> 由 0 變為 1 再變為 2）。
     <br><span class="small">⚠ <b>待辦</b>：修正筆數顯示 Bug 的版本目前只在本機 repo，<b>線上 <code>/exec</code> 仍是舊版</b>（Apps Script 需帳號擁有者在編輯器「部署 → 管理部署作業 → 版本：新版本」手動更新，AI 端無該專案權限）。</span>

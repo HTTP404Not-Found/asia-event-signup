@@ -33,10 +33,11 @@
                       9. 可測試性：附 test_code_gs.js ，用 Node mock SpreadsheetApp 跑 29 項
                          測試。
 目前部署狀態
-               ✅ 已完成串接並實測：Apps Script 已部署為 Web App （執行身分「我」、
-               存取權「所有人」）， index.html 的 SCRIPT_URL 已填入該 /exec 網址。 線
-               上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報
-               registered 由 0 變為 1 再變為 2）。
+               ✅ 已串接上線：連線與資料寫入皆實測通過 （但成功訊息的筆數顯示有
+               Bug，修正版尚待重新部署，詳見下方 ⚠）：Apps Script 已部署為 Web App
+               （執行身分「我」、存取權「所有人」）， index.html 的 SCRIPT_URL 已填入
+               該 /exec 網址。 線上頁面按下「送出報名」會真的寫進 Google 試算表（實
+               測：GET 回報 registered 由 0 變為 1 再變為 2）。
                ⚠ 待辦：修正筆數顯示 Bug 的版本目前只在本機 repo，線上 /exec 仍是舊版
                （Apps Script 需帳號擁有者在編輯器「部署 → 管理部署作業 → 版本：新版本」
                手動更新，AI 端無該專案權限）。
