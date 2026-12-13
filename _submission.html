@@ -62,15 +62,16 @@ li { margin: 0.8mm 0; }
       <li><b>速率限制</b>：<code>checkRateLimit()</code>，每分鐘上限 20 筆，擋簡單腳本灌資料。</li>
       <li><b>自動建表</b>：<code>getOrCreateSheet()</code>，試算表沒有「報名名單」工作表時自動建立並寫入表頭。</li>
       <li><b>統一回應格式</b>：<code>jsonResponse()</code>／<code>fail()</code>，前端可依欄位顯示錯誤。</li>
-      <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 27 項測試。</li>
+      <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 29 項測試。</li>
     </ol></td></tr>
 <tr><th>目前部署狀態</th><td>
     <span class="note" style="display:inline-block">✅ <b>已完成串接並實測</b>：Apps Script 已部署為 Web App
     （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
     線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報 <code>registered</code> 由 0 變為 1 再變為 2）。
+    <br><span class="small">⚠ <b>待辦</b>：修正筆數顯示 Bug 的版本目前只在本機 repo，<b>線上 <code>/exec</code> 仍是舊版</b>（Apps Script 需帳號擁有者在編輯器「部署 → 管理部署作業 → 版本：新版本」手動更新，AI 端無該專案權限）。</span>
     <br><span class="small">後端邊界情境亦已逐項實測，全部由後端回傳 <code>field</code>＋<code>message</code>：
-    ①正常資料→寫入成功；②相同 Email 重複報名→攔下；③Email 格式錯→<code>field=email</code>；
-    ④未勾個資同意→<code>field=agree</code>；⑤姓名空白→<code>field=name</code>。</span></span>
+    (1)正常資料→寫入成功；(2)相同 Email 重複報名→攔下；(3)Email 格式錯→<code>field=email</code>；
+    (4)未勾個資同意→<code>field=agree</code>；(5)姓名空白→<code>field=name</code>。</span></span>
 </td></tr>
 </table>
 
@@ -86,7 +87,7 @@ li { margin: 0.8mm 0; }
       <li>從亞大活動列表系統找出一個真實活動，取出名稱、日期時間、地點、主講人、主辦單位、研習時數、名額。</li>
       <li>撰寫 <code>index.html</code>（單頁、Bootstrap 5.3.8、無 <code>innerHTML</code>）與 <code>Code.gs</code>。</li>
       <li>建 GitHub repo、開 Pages、上線。</li>
-      <li>用 Node mock <code>SpreadsheetApp</code> 跑後端測試（27/27 通過）。</li>
+      <li>用 Node mock <code>SpreadsheetApp</code> 跑後端測試（29/29 通過）。</li>
       <li>瀏覽器實測前端驗證行為，並修正「一次只回報第一個錯誤」的問題。</li>
       <li>寫 <code>check_tw.py</code> 逐字比對簡繁，掃掉內文裡的簡體字。</li>
     </ol></td></tr>
@@ -110,15 +111,18 @@ li { margin: 0.8mm 0; }
         所以 <code>SpreadsheetApp.getActiveSpreadsheet()</code> 回 <code>null</code>。
         解法：改從試算表內的「擴充功能 → Apps Script」開啓專案、貼上同一份程式碼，<code>Code.gs</code> 一行未改；
         重新部署後 <code>doGet</code> 即回 <code>ok:true</code>，POST 也正常寫入。</li>
-      <li><b>「第 N 筆」不是永久序號</b>：成功訊息與名額判斷都用「目前列數」計算，
-        若手動刪過列，該數字會與真實報名順序不一致（資料沒少寫，是顯示語意的限制）。</li>
+      <li><b>成功訊息的筆數顯示錯誤</b>：<code>'第 ' + rows.length + 1 + ' 筆'</code> 在 JS 是<b>字串串接</b>而不是加法，
+        所以試算表有 2 列時會顯示「第 21 筆」而不是「第 3 筆」。這是重拍截圖時發現數字對不上 <code>count</code> 才追出來的；
+        改成 <code>(rows.length + 1)</code> 即修正，並補兩則回歸測試（先寫出會失敗的測試、再改碼），測試數由 27 增為 29。</li>
+      <li><b>筆數計算基準的限制</b>：筆數與名額判斷都用「目前列數＋1」，若手動刪過列，該數字會與真實報名順序不一致
+        （資料沒少寫，是計算基準的限制）。</li>
     </ol></td></tr>
 </table>
 
 <h2>四、截圖（每格一圖，保留編號）</h2>
 <figure><img src="shots/shot1_mobile.png"><figcaption>① 手機打開網站（此圖為 375px 模擬器寬度，公開網址實際畫面；網址列需實機補拍）</figcaption></figure>
 <figure><img src="shots/shot2_email_error.png"><figcaption>② Email 打錯時，紅色錯誤訊息顯示在該欄位下方（線上頁面實際截圖）</figcaption></figure>
-<figure><img src="shots/shot_3_signup_success.png"><figcaption>③ 報名成功的畫面（線上頁面真實送出、資料真的寫入 Google 試算表。訊息中的筆數是「當下既有列數＋1」而非永久序號，原因見除錯紀錄）</figcaption></figure>
+<figure><img src="shots/shot_3_signup_success.png"><figcaption>③ 報名成功的畫面（線上頁面真實送出、資料真的寫入 Google 試算表。圖中顯示「第 11 筆」是當時線上舊版碼的字串串接 Bug（見除錯紀錄），修正版需重新部署後才生效）</figcaption></figure>
 <div class="ph">④ 試算表多一筆的畫面　—　已有真實資料寫入（<code>registered</code> 實測 0→1→2），截圖由本人從自己的試算表補</div>
 
 <h2>五、心得與除錯紀錄（選做 +5）</h2>
@@ -269,7 +273,7 @@ function doPost(e) {
 
       return jsonResponse({
         ok: true,
-        message: &#x27;報名成功！已記錄為第 &#x27; + rows.length + 1 + &#x27; 筆，&#x27;
+        message: &#x27;報名成功！已記錄為第 &#x27; + (rows.length +  1) + &#x27; 筆，&#x27;
                + &#x27;資料只用於本次活動。活動日期 2026/12/14（一）15:10，地點 M001。&#x27;,
         count: rows.length + 1
       });

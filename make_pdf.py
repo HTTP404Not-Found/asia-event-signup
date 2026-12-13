@@ -92,9 +92,10 @@ BODY = f"""
     <span class="note" style="display:inline-block">✅ <b>已完成串接並實測</b>：Apps Script 已部署為 Web App
     （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
     線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報 <code>registered</code> 由 0 變為 1 再變為 2）。
+    <br><span class="small">⚠ <b>待辦</b>：修正筆數顯示 Bug 的版本目前只在本機 repo，<b>線上 <code>/exec</code> 仍是舊版</b>（Apps Script 需帳號擁有者在編輯器「部署 → 管理部署作業 → 版本：新版本」手動更新，AI 端無該專案權限）。</span>
     <br><span class="small">後端邊界情境亦已逐項實測，全部由後端回傳 <code>field</code>＋<code>message</code>：
-    ①正常資料→寫入成功；②相同 Email 重複報名→攔下；③Email 格式錯→<code>field=email</code>；
-    ④未勾個資同意→<code>field=agree</code>；⑤姓名空白→<code>field=name</code>。</span></span>
+    (1)正常資料→寫入成功；(2)相同 Email 重複報名→攔下；(3)Email 格式錯→<code>field=email</code>；
+    (4)未勾個資同意→<code>field=agree</code>；(5)姓名空白→<code>field=name</code>。</span></span>
 </td></tr>
 </table>
 
@@ -138,7 +139,7 @@ BODY = f"""
         所以試算表有 2 列时会显示「第 21 筆」而不是「第 3 筆」。这是重拍截图时发现数字对不上 <code>count</code> 才追出来的；
         改成 <code>(rows.length + 1)</code> 即修正，并补两则回归测试（先写出会失败的测试、再改码），测试数由 27 增为 29。</li>
       <li><b>筆數計算基準的限制</b>：筆數与名額判斷都用「目前列數＋1」，若手动删过列，该数字会与真实报名顺序不一致
-        （資料没少写，是计算基准的限制，不是永久序号）。</li>
+        （資料沒少寫，是計算基準的限制）。</li>
     </ol></td></tr>
 </table>
 
