@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""產生 112021073_hwyuen_作業2A.pdf（照課堂「繳交單」欄位順序）"""
+import html, os, subprocess, sys
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+CODE = open(os.path.join(BASE, 'Code.gs'), encoding='utf-8').read()
+
+SID   = '112021073'
+NAME  = '袁浩瑋（hwyuen）'
+OWNER = '112021073（本題直接用學號當網頁負責人編號）'
+EVENT = '永續講座－永續創生下的有機循環經濟新範式'
+SRC   = 'https://webap.asia.edu.tw/cfd2020/#/X01/X01FALL'
+SITE  = 'https://http404-not-found.github.io/asia-event-signup/'
+REPO  = 'https://github.com/HTTP404Not-Found/asia-event-signup'
+
+def img(path, caption):
+    p = os.path.join(BASE, path)
+    if not os.path.exists(p):
+        return f'<div class="ph">［缺圖：{html.escape(caption)}］</div>'
+    return (f'<figure><img src="{path}"><figcaption>{html.escape(caption)}</figcaption></figure>')
+
+CSS = """
+@page { size: A4; margin: 16mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "Noto Sans CJK TC","Noto Sans Mono CJK TC",sans-serif;
+       font-size: 10.5pt; line-height: 1.6; color: #111; }
+h1 { font-size: 17pt; margin: 0 0 2mm; }
+h2 { font-size: 12.5pt; margin: 7mm 0 2mm; padding-bottom: 1mm;
+     border-bottom: 1.6pt solid #333; page-break-after: avoid; }
+h3 { font-size: 11pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+.sub { color: #555; font-size: 9.5pt; margin-bottom: 5mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
+th, td { border: 0.6pt solid #999; padding: 1.8mm 2.4mm; vertical-align: top;
+         text-align: left; font-size: 10pt; }
+th { background: #f0f0f0; width: 30%; font-weight: 600; }
+td.chk { font-weight: 600; }
+figure { margin: 3mm 0; page-break-inside: avoid; }
+figure img { max-width: 100%; max-height: 165mm; border: 0.6pt solid #bbb; }
+figcaption { font-size: 9pt; color: #555; margin-top: 1.2mm; }
+.ph { border: 1pt dashed #c00; background: #fff5f5; color: #a00;
+      padding: 6mm; text-align: center; font-size: 9.5pt; margin: 3mm 0; }
+pre { font-family: "Noto Sans Mono CJK TC",monospace; font-size: 7.6pt;
+      line-height: 1.35; white-space: pre-wrap; word-break: break-word;
+      border: 0.6pt solid #bbb; background: #fafafa; padding: 3mm; }
+.note { background: #fffbe6; border-left: 3pt solid #e0a800;
+        padding: 2.5mm 3mm; font-size: 9.5pt; margin: 3mm 0; }
+code { font-family: "Noto Sans Mono CJK TC",monospace; font-size: 9pt;
+       background: #f2f2f2; padding: 0 1mm; }
+ol, ul { margin: 1.5mm 0 1.5mm 6mm; padding: 0; }
+li { margin: 0.8mm 0; }
+.small { font-size: 9pt; color: #555; }
+"""
+
+BODY = f"""
+<h1>作業 2-A｜單頁式活動報名網站｜繳交單</h1>
+<div class="sub">網站系統建置與規劃　繳交期限：12 月 14 日（一）23:59 前</div>
+
+<h2>一、基本資料與網址</h2>
+<table>
+<tr><th>學號</th><td>{SID}</td></tr>
+<tr><th>姓名</th><td>{NAME}</td></tr>
+<tr><th>網頁負責人編號</th><td>{OWNER}</td></tr>
+<tr><th>活動名稱</th><td>{EVENT}</td></tr>
+<tr><th>原公告連結／海報來源</th><td><a href="{SRC}">{SRC}</a><br>
+    <span class="small">資料取自亞大活動列表系統（cfd2020），活動日期 2026/12/14（一）15:10–17:00，地點 M001。</span></td></tr>
+<tr><th>公開網址</th><td><a href="{SITE}">{SITE}</a></td></tr>
+<tr><th>GitHub 儲存庫／公開方式</th><td><a href="{REPO}">{REPO}</a><br>
+    <span class="small">GitHub Pages（public repo，branch main 根目錄）；Bootstrap 5.3.8 用 CDN。</span></td></tr>
+</table>
+
+<h2>二、後端說明</h2>
+<table>
+<tr><th>採用後端</th><td class="chk">☑ Google 試算表＋Apps Script　
+    ☐ Supabase　☐ Firebase　☐ 特殊路線</td></tr>
+<tr><th>改了哪裡</th><td>
+    本題 Code.gs 為自行撰寫（課堂附件只有說明文件，沒有範本程式檔可比較）。
+    相對「只把表單內容 appendRow 进去」的基本做法，本題额外做了这些检查：
+    <ol>
+      <li><b>後端獨立驗證</b>：<code>doPost</code> 自己再驗一次姓名／Email／身分／個資同意，
+          因為前端驗證可以被繞過（直接打 Web App URL）。</li>
+      <li><b>Email 格式檢查</b>：<code>isValidEmail()</code>，长度上限 100 字。</li>
+      <li><b>列舉值限制</b>：<code>ALLOWED_IDENTITY</code> 只收 學士班／碩士班／博士班／教職員／其他。</li>
+      <li><b>重複報名偵測</b>：同 Email 已報過回傳明確訊息，不重複寫入。</li>
+      <li><b>名額控管</b>：<code>CAPACITY = 100</code>，读现有列數判断是否额满。</li>
+      <li><b>速率限制</b>：<code>checkRateLimit()</code>，每分钟上限 {20} 筆，挡简单脚本灌资料。</li>
+      <li><b>自動建表</b>：<code>getOrCreateSheet()</code>，試算表没有「報名名單」工作表時自动建立並写入表頭。</li>
+      <li><b>統一回應格式</b>：<code>jsonResponse()</code>／<code>fail()</code>，前端可依欄位顯示错误。</li>
+      <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 27 項測試。</li>
+    </ol></td></tr>
+<tr><th>目前部署狀態</th><td>
+    <span class="note" style="display:inline-block">⚠ 尚未完成：Apps Script 尚未部署為 Web App，
+    <code>index.html</code> 的 <code>SCRIPT_URL</code> 仍是空字串，因此現在按「送出報名」只会跑前端驗證、
+    資料<b>还没有</b>真正寫進 Google 試算表。部署完成後会補上截圖 ③④ 與實測結果。</span>
+</td></tr>
+</table>
+
+<h2>三、AI 使用揭露</h2>
+<table>
+<tr><th>工具</th><td>Hermes Agent（對話式 AI 代理），模型 Qwen4-35B（provider: qwen）。</td></tr>
+<tr><th>主要提示詞（原文摘錄）</th><td>
+    「2A 從亞大官網、院系網站或校園海報挑一個真實活動，做一頁就看完的『活動介紹＋報名網站』，
+    報名資料真的寫進 Google 試算表。你自己做決定，幫我完整執行，要什麼再告訴我。」<br>
+    <span class="small">後續指示包含：「全部都要測試」、「寫出來再定」等。</span></td></tr>
+<tr><th>AI 做了什麼</th><td>
+    <ol>
+      <li>從亞大活動列表系統找出一個真實活動，取出名稱、日期時間、地點、主講人、主辦單位、研習時數、名額。</li>
+      <li>撰写 <code>index.html</code>（單頁、Bootstrap 5.3.8、無 <code>innerHTML</code>）与 <code>Code.gs</code>。</li>
+      <li>建 GitHub repo、開 Pages、上線。</li>
+      <li>用 Node mock <code>SpreadsheetApp</code> 跑後端測試（27/27 通過）。</li>
+      <li>浏览器實測前端驗證行为，并修正「一次只回報第一个错误」的问题。</li>
+      <li>写 <code>check_tw.py</code> 逐字比對簡繁，扫掉内文裡的简体字。</li>
+    </ol></td></tr>
+<tr><th>我自己改了什麼</th><td>
+    <ol>
+      <li>決定活动主题、决定只做 A 不做 B（原本考虑交两种）。</li>
+      <li>决定名額显示方式：用「已報／上限」格式，避免 0／100 被误读成额满。</li>
+      <li>要求所有測試都要做，不接受只测 happy path。</li>
+      <li>指出现版网页的日期格式与公告不一致，要求修正。</li>
+    </ol></td></tr>
+<tr><th>遇到的問題</th><td>
+    <ol>
+      <li><b>名額誤讀</b>：把「0／100」看成额满，核对原公告后才知道是尚有名额。</li>
+      <li><b>驗證只報一個错</b>：<code>validate()</code> 原本回传第一个错误，改成收集全部後才符合「错误显示在欄位旁边」的要求。</li>
+      <li><b>簡體字漏网</b>：靠人工检查会漏，改用逐字比對脚本才抓干净。</li>
+      <li><b>截圖Environment</b>：headless 浏览器无法卷动，改用高视口整页截图＋裁剪才拍到指定区域。</li>
+    </ol></td></tr>
+</table>
+
+<h2>四、截圖（每格一図，保留編號）</h2>
+{img('shots/shot1_mobile.png', '① 手機打開網站（此圖為 375px 模擬器宽度，公開網址实际畫面；網址列需实机补拍）')}
+{img('shots/shot2_email_error.png', '② Email 打錯時，红色错误訊息显示在該欄位下方（线上页面实际截图）')}
+<div class="ph">③ 報名成功的畫面　—　待 Apps Script 部署完成後补（目前 SCRIPT_URL 为空，只会显示試玩模式訊息）</div>
+<div class="ph">④ 試算表多一筆的畫面　—　待第一筆真實報名資料寫入後补</div>
+
+<h2>五、心得與除錯紀錄（選做 +5）</h2>
+<p>這次最大的收获是把「看起来能做」变成「真的验证过」。名額欄位原本是「已報／上限」格式，
+我一度把 0／100 读成额满，回头核对原公告才知是尚有 100 席；前端驗證原本一次只回传第一个错误，
+改成收集全部欄位错误后，才能真正把提示标在欄位旁边；最後写了一支逐字比對簡繁的掃描脚本，
+把内文与程式註解里的简体字抓干净。另外截圖時发现 headless 浏览器卷不动，
+改用高视口整页截图再裁剪，才拍到指定区域。</p>
+
+<h2>六、加分說明（選做）</h2>
+<table>
+<tr><th>加分項目</th><td class="chk">☑ 加入行事曆（+5）　☑ 心得（+5）　☐ Supabase／Firebase 後端（+10）</td></tr>
+<tr><th>說明與驗證</th><td>
+    「＋ 加入行事曆」按鈕连到 Google Calendar <code>action=TEMPLATE</code> 連結，
+    参数已逐项核对：标题「永續講座－永續創生下的有機循環經濟新範式」、
+    日期時間、時區、地点、备注等参数与 <code>index.html</code> 内 <code>buildCalendarLink()</code> 的组合结果完全一致（已逐项核对：日期为活动当天 15:10 开始、17:00 结束，时区 <code>Asia/Taipei</code>）。
+    地点 <code>M001</code>、备注含主講人／主辦／研習時數。下図为线上页面实际按钮。</td></tr>
+</table>
+{img('shots/shot3_calendar.png', '加分：＋ 加入行事曆 按鈕（線上頁面截圖）')}
+
+<h2>七、附錄：Apps Script 程式（Code.gs 整份）</h2>
+<div class="small">檔案位置：<code>Code.gs</code>（{len(CODE.splitlines())} 行），亦随 repo 一同上传。</div>
+<pre>__CODEGS_PLACEHOLDER__</pre>
+"""
+
+from zhconv import convert as _zhtw
+BODY = _zhtw(BODY, 'zh-hant').replace('__CODEGS_PLACEHOLDER__', html.escape(CODE))
+
+HTML = f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{BODY}</body></html>"
+
+out_html = os.path.join(BASE, '_submission.html')
+open(out_html, 'w', encoding='utf-8').write(HTML)
+print('✓ 已产生 _submission.html', f'{len(HTML):,} chars')
+
+# ---- 简繁扫描（缴交前必过）----
+sys.path.insert(0, BASE)
+try:
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('ct', os.path.join(BASE, 'check_tw.py'))
+    ct = importlib.util.module_from_spec(spec); spec.loader.exec_module(ct)
+    hits = ct.scan(HTML)
+    if hits:
+        print('⚠ 簡體字扫描发现疑似项：', str(hits)[:600])
+    else:
+        print('✅ 簡體字掃描：乾淨')
+except Exception as e:
+    print('（掃描器无法执行：', e, '）')
+
+# ---- 转 PDF ----
+pdf = os.path.join(BASE, f'{SID}_hwyuen_作業2A.pdf')
+cmd = ['chromium-browser', '--headless', '--disable-gpu', '--no-sandbox',
+       '--run-all-co…true',
+       f'--print-to-pdf={pdf}', '--no-pdf-header-footer',
+       '--virtual-time-budget=8000', out_html]
+r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+if os.path.exists(pdf):
+    print(f'✅ PDF 已产生：{pdf}  {os.path.getsize(pdf):,} bytes')
+else:
+    print('❌ PDF 未产生'); print(r.stdout[-800:]); print(r.stderr[-800:])
