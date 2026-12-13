@@ -320,6 +320,7 @@
           resultOk.classList.add('show');
           resultOk.textContent = '✅ ' + data.message;
           form.reset();
+          refreshQuota();
         } else {
           showError(data.field || '', data.message || '送出失敗，請稍後再試。');
         }
@@ -349,6 +350,26 @@
         'https://calendar.google.com/calendar/render?' + p.toString();
     })();
 
+    // ===== 即時名額（從後端 doGet 更新；抓不到就保留公告預設值）=====
+    const quotaEl = document.getElementById('quotaText');
+    const QUOTA_ANNOUNCED = quotaEl.textContent;
+    async function refreshQuota() {
+      if (!SCRIPT_URL) return;
+      try {
+        const res = await fetch(SCRIPT_URL, { redirect: 'follow' });
+        const d = await res.json();
+        if (!d.ok || typeof d.registered !== 'number') return;
+        const full = d.registered >= d.capacity;
+        quotaEl.textContent = d.registered + '／' + d.capacity
+          + '（網路報名，' + (full ? '已額滿' : '尚有名額') + '）';
+        quotaEl.classList.toggle('quota-full', full);
+        quotaEl.classList.toggle('quota-open', !full);
+      } catch (e) {
+        // 靜默失敗：維持公告值，不擋報名流程
+        quotaEl.textContent = QUOTA_ANNOUNCED + '（公告值，未取得即時名額）';
+      }
+    }
+
     // ===== 原始報名期間是否已截止（誠實標示）=====
     (function markRegWindow() {
       const end = new Date('2026-12-13T23:59:59+08:00');
@@ -357,6 +378,7 @@
         el.textContent = '2026/12/04–2026/12/13（已截止）';
       }
     })();
+    refreshQuota();
   </script>
 </body>
 </html>

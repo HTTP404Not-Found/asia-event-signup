@@ -82,7 +82,7 @@ BODY = f"""
       <li><b>Email 格式檢查</b>：<code>isValidEmail()</code>，长度上限 100 字。</li>
       <li><b>列舉值限制</b>：<code>ALLOWED_IDENTITY</code> 只收 學士班／碩士班／博士班／教職員／其他。</li>
       <li><b>重複報名偵測</b>：同 Email 已報過回傳明確訊息，不重複寫入。</li>
-      <li><b>名額控管</b>：<code>CAPACITY = 100</code>，读现有列數判断是否额满。</li>
+<li><b>名額控管</b>：<code>CAPACITY = 100</code>，读现有列數判断是否额满；前端在載入與送出成功後都會向 <code>doGet</code> 取即時人數，把「已報／上限」換算成實際數字（後端連線失敗時退回公告值并明示）。</li>
       <li><b>速率限制</b>：<code>checkRateLimit()</code>，每分钟上限 {20} 筆，挡简单脚本灌资料。</li>
       <li><b>自動建表</b>：<code>getOrCreateSheet()</code>，試算表没有「報名名單」工作表時自动建立並写入表頭。</li>
       <li><b>統一回應格式</b>：<code>jsonResponse()</code>／<code>fail()</code>，前端可依欄位顯示错误。</li>
