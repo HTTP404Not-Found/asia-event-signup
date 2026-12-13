@@ -157,7 +157,14 @@ BODY = f"""
 """
 
 from zhconv import convert as _zhtw
-BODY = _zhtw(BODY, 'zh-hant').replace('__CODEGS_PLACEHOLDER__', html.escape(CODE))
+# zhconv 修不掉的字（日體變異字／異體字），需要額外覆盖，否则扫描器会以 zhconv 为准而漏掉
+_VARIANT_FIX = (('図', '圖'), ('爲', '為'))
+BODY = _zhtw(BODY, 'zh-hant')
+for _a, _b in _VARIANT_FIX:
+    BODY = BODY.replace(_a, _b)
+_leak = [c for c, _ in _VARIANT_FIX if c in BODY]
+assert not _leak, f'變異字殘留：{_leak}'
+BODY = BODY.replace('__CODEGS_PLACEHOLDER__', html.escape(CODE))
 
 HTML = f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{BODY}</body></html>"
 
