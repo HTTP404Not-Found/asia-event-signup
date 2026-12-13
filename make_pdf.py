@@ -86,7 +86,7 @@ BODY = f"""
       <li><b>速率限制</b>：<code>checkRateLimit()</code>，每分钟上限 {20} 筆，挡简单脚本灌资料。</li>
       <li><b>自動建表</b>：<code>getOrCreateSheet()</code>，試算表没有「報名名單」工作表時自动建立並写入表頭。</li>
       <li><b>統一回應格式</b>：<code>jsonResponse()</code>／<code>fail()</code>，前端可依欄位顯示错误。</li>
-      <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 27 項測試。</li>
+      <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 29 項測試。</li>
     </ol></td></tr>
 <tr><th>目前部署狀態</th><td>
     <span class="note" style="display:inline-block">✅ <b>已完成串接並實測</b>：Apps Script 已部署為 Web App
@@ -110,7 +110,7 @@ BODY = f"""
       <li>從亞大活動列表系統找出一個真實活動，取出名稱、日期時間、地點、主講人、主辦單位、研習時數、名額。</li>
       <li>撰写 <code>index.html</code>（單頁、Bootstrap 5.3.8、無 <code>innerHTML</code>）与 <code>Code.gs</code>。</li>
       <li>建 GitHub repo、開 Pages、上線。</li>
-      <li>用 Node mock <code>SpreadsheetApp</code> 跑後端測試（27/27 通過）。</li>
+      <li>用 Node mock <code>SpreadsheetApp</code> 跑後端測試（29/29 通過）。</li>
       <li>浏览器實測前端驗證行为，并修正「一次只回報第一个错误」的问题。</li>
       <li>写 <code>check_tw.py</code> 逐字比對簡繁，扫掉内文裡的简体字。</li>
     </ol></td></tr>
@@ -134,15 +134,18 @@ BODY = f"""
         所以 <code>SpreadsheetApp.getActiveSpreadsheet()</code> 回 <code>null</code>。
         解法：改从試算表内的「擴充功能 → Apps Script」开启專案、貼上同一份程式碼，<code>Code.gs</code> 一行未改；
         重新部署後 <code>doGet</code> 即回 <code>ok:true</code>，POST 也正常写入。</li>
-      <li><b>「第 N 筆」不是永久序號</b>：成功訊息与名額判断都用「目前列數」计算，
-        若手动删过列，该数字会与真实报名顺序不一致（資料没少写，是显示语意的限制）。</li>
+      <li><b>成功訊息的筆數顯示錯誤</b>：<code>'第 ' + rows.length + 1 + ' 筆'</code> 在 JS 是<b>字串串接</b>而不是加法，
+        所以試算表有 2 列时会显示「第 21 筆」而不是「第 3 筆」。这是重拍截图时发现数字对不上 <code>count</code> 才追出来的；
+        改成 <code>(rows.length + 1)</code> 即修正，并补两则回归测试（先写出会失败的测试、再改码），测试数由 27 增为 29。</li>
+      <li><b>筆數計算基準的限制</b>：筆數与名額判斷都用「目前列數＋1」，若手动删过列，该数字会与真实报名顺序不一致
+        （資料没少写，是计算基准的限制，不是永久序号）。</li>
     </ol></td></tr>
 </table>
 
 <h2>四、截圖（每格一図，保留編號）</h2>
 {img('shots/shot1_mobile.png', '① 手機打開網站（此圖為 375px 模擬器宽度，公開網址实际畫面；網址列需实机补拍）')}
 {img('shots/shot2_email_error.png', '② Email 打錯時，红色错误訊息显示在該欄位下方（线上页面实际截图）')}
-{img('shots/shot_3_signup_success.png', '③ 報名成功的畫面（線上頁面真實送出、資料真的寫入 Google 試算表。訊息中的筆數是「當下既有列數＋1」而非永久序號，原因見除錯紀錄）')}
+{img('shots/shot_3_signup_success.png', '③ 報名成功的畫面（線上頁面真實送出、资料真的寫入 Google 試算表。圖中顯示「第 11 筆」是当时线上旧版码的字串串接 Bug（见除错纪录），修正版需重新部署后才生效）')}
 <div class="ph">④ 試算表多一筆的畫面　—　已有真實資料寫入（<code>registered</code> 實測 0→1→2），截圖由本人从自己的試算表补</div>
 
 <h2>五、心得與除錯紀錄（選做 +5）</h2>

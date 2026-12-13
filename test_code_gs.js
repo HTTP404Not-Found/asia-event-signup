@@ -201,6 +201,18 @@ check('第 21 次左右會被限流擋下', blocked !== null && blocked >= 19 &&
 check('限流訊息清楚告知要等一分鐘',
       blocked !== null && /一分鐘/.test(post({ name: 'x', email: 'x@y.com', identity: '學士班', agree: true }).message || ''));
 
+console.log('\n=== 8. 成功訊息筆數語意（字串串接回歸測試）===');
+
+reset();
+const s1 = post({ name: '甲', email: 'seq1@asia.edu.tw', identity: '學士班', agree: true });
+const s2 = post({ name: '乙', email: 'seq2@asia.edu.tw', identity: '碩士班', agree: true });
+check('第一筆顯示「第 1 筆」而不是「第 01 筆」（+ 不可被當成字串串接）',
+      /第 1 筆/.test(s1.message), JSON.stringify({ first: s1.message }));
+check('第二筆顯示「第 2 筆」，且與 count 一致',
+      /第 2 筆/.test(s2.message) && s2.count === 2
+      && s2.message.indexOf('第 ' + s2.count + ' 筆') !== -1,
+      JSON.stringify({ second: s2.message, count: s2.count }));
+
 console.log('\n' + '='.repeat(46));
 console.log('結果：' + pass + ' 通過 / ' + failCount + ' 失敗');
 console.log('='.repeat(46) + '\n');

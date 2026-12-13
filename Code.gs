@@ -126,7 +126,7 @@ function doPost(e) {
 
       return jsonResponse({
         ok: true,
-        message: '報名成功！已記錄為第 ' + rows.length + 1 + ' 筆，'
+        message: '報名成功！已記錄為第 ' + (rows.length +  1) + ' 筆，'
                + '資料只用於本次活動。活動日期 2026/12/14（一）15:10，地點 M001。',
         count: rows.length + 1
       });
