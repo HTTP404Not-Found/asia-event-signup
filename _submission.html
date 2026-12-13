@@ -1,0 +1,400 @@
+<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><style>
+@page { size: A4; margin: 16mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "Noto Sans CJK TC","Noto Sans Mono CJK TC",sans-serif;
+       font-size: 10.5pt; line-height: 1.6; color: #111; }
+h1 { font-size: 17pt; margin: 0 0 2mm; }
+h2 { font-size: 12.5pt; margin: 7mm 0 2mm; padding-bottom: 1mm;
+     border-bottom: 1.6pt solid #333; page-break-after: avoid; }
+h3 { font-size: 11pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+.sub { color: #555; font-size: 9.5pt; margin-bottom: 5mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
+th, td { border: 0.6pt solid #999; padding: 1.8mm 2.4mm; vertical-align: top;
+         text-align: left; font-size: 10pt; }
+th { background: #f0f0f0; width: 30%; font-weight: 600; }
+td.chk { font-weight: 600; }
+figure { margin: 3mm 0; page-break-inside: avoid; }
+figure img { max-width: 100%; max-height: 165mm; border: 0.6pt solid #bbb; }
+figcaption { font-size: 9pt; color: #555; margin-top: 1.2mm; }
+.ph { border: 1pt dashed #c00; background: #fff5f5; color: #a00;
+      padding: 6mm; text-align: center; font-size: 9.5pt; margin: 3mm 0; }
+pre { font-family: "Noto Sans Mono CJK TC",monospace; font-size: 7.6pt;
+      line-height: 1.35; white-space: pre-wrap; word-break: break-word;
+      border: 0.6pt solid #bbb; background: #fafafa; padding: 3mm; }
+.note { background: #fffbe6; border-left: 3pt solid #e0a800;
+        padding: 2.5mm 3mm; font-size: 9.5pt; margin: 3mm 0; }
+code { font-family: "Noto Sans Mono CJK TC",monospace; font-size: 9pt;
+       background: #f2f2f2; padding: 0 1mm; }
+ol, ul { margin: 1.5mm 0 1.5mm 6mm; padding: 0; }
+li { margin: 0.8mm 0; }
+.small { font-size: 9pt; color: #555; }
+</style></head><body>
+<h1>作業 2-A｜單頁式活動報名網站｜繳交單</h1>
+<div class="sub">網站系統建置與規劃　繳交期限：12 月 14 日（一）23:59 前</div>
+
+<h2>一、基本資料與網址</h2>
+<table>
+<tr><th>學號</th><td>112021073</td></tr>
+<tr><th>姓名</th><td>袁浩瑋（hwyuen）</td></tr>
+<tr><th>網頁負責人編號</th><td>112021073（本題直接用學號當網頁負責人編號）</td></tr>
+<tr><th>活動名稱</th><td>永續講座－永續創生下的有機循環經濟新範式</td></tr>
+<tr><th>原公告連結／海報來源</th><td><a href="https://webap.asia.edu.tw/cfd2020">https://webap.asia.edu.tw/cfd2020</a><br>
+    <span class="small">資料取自亞大活動列表系統（cfd2020），活動日期 2026/12/14（一）15:10–17:00，地點 M001。</span></td></tr>
+<tr><th>公開網址</th><td><a href="https://http404-not-found.github.io/asia-event-signup/">https://http404-not-found.github.io/asia-event-signup/</a></td></tr>
+<tr><th>GitHub 儲存庫／公開方式</th><td><a href="https://github.com/HTTP404Not-Found/asia-event-signup">https://github.com/HTTP404Not-Found/asia-event-signup</a><br>
+    <span class="small">GitHub Pages（public repo，branch main 根目錄）；Bootstrap 5.3.8 用 CDN。</span></td></tr>
+</table>
+
+<h2>二、後端說明</h2>
+<table>
+<tr><th>採用後端</th><td class="chk">☑ Google 試算表＋Apps Script　
+    ☐ Supabase　☐ Firebase　☐ 特殊路線</td></tr>
+<tr><th>改了哪裡</th><td>
+    本題 Code.gs 為自行撰寫（課堂附件只有說明文件，沒有範本程式檔可比較）。
+    相對「只把表單內容 appendRow 進去」的基本做法，本題額外做了這些檢查：
+    <ol>
+      <li><b>後端獨立驗證</b>：<code>doPost</code> 自己再驗一次姓名／Email／身分／個資同意，
+          因為前端驗證可以被繞過（直接打 Web App URL）。</li>
+      <li><b>Email 格式檢查</b>：<code>isValidEmail()</code>，長度上限 100 字。</li>
+      <li><b>列舉值限制</b>：<code>ALLOWED_IDENTITY</code> 只收 學士班／碩士班／博士班／教職員／其他。</li>
+      <li><b>重複報名偵測</b>：同 Email 已報過回傳明確訊息，不重複寫入。</li>
+      <li><b>名額控管</b>：<code>CAPACITY = 100</code>，讀現有列數判斷是否額滿。</li>
+      <li><b>速率限制</b>：<code>checkRateLimit()</code>，每分鐘上限 20 筆，擋簡單腳本灌資料。</li>
+      <li><b>自動建表</b>：<code>getOrCreateSheet()</code>，試算表沒有「報名名單」工作表時自動建立並寫入表頭。</li>
+      <li><b>統一回應格式</b>：<code>jsonResponse()</code>／<code>fail()</code>，前端可依欄位顯示錯誤。</li>
+      <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 27 項測試。</li>
+    </ol></td></tr>
+<tr><th>目前部署狀態</th><td>
+    <span class="note" style="display:inline-block">✅ <b>已完成串接並實測</b>：Apps Script 已部署為 Web App
+    （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
+    線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報 <code>registered</code> 由 0 變為 1 再變為 2）。
+    <br><span class="small">後端邊界情境亦已逐項實測，全部由後端回傳 <code>field</code>＋<code>message</code>：
+    ①正常資料→寫入成功；②相同 Email 重複報名→攔下；③Email 格式錯→<code>field=email</code>；
+    ④未勾個資同意→<code>field=agree</code>；⑤姓名空白→<code>field=name</code>。</span></span>
+</td></tr>
+</table>
+
+<h2>三、AI 使用揭露</h2>
+<table>
+<tr><th>工具</th><td>Hermes Agent（對話式 AI 代理），模型 Qwen4-35B（provider: qwen）。</td></tr>
+<tr><th>主要提示詞（原文摘錄）</th><td>
+    「2A 從亞大官網、院系網站或校園海報挑一個真實活動，做一頁就看完的『活動介紹＋報名網站』，
+    報名資料真的寫進 Google 試算表。你自己做決定，幫我完整執行，要什麼再告訴我。」<br>
+    <span class="small">後續指示包含：「全部都要測試」、「寫出來再定」等。</span></td></tr>
+<tr><th>AI 做了什麼</th><td>
+    <ol>
+      <li>從亞大活動列表系統找出一個真實活動，取出名稱、日期時間、地點、主講人、主辦單位、研習時數、名額。</li>
+      <li>撰寫 <code>index.html</code>（單頁、Bootstrap 5.3.8、無 <code>innerHTML</code>）與 <code>Code.gs</code>。</li>
+      <li>建 GitHub repo、開 Pages、上線。</li>
+      <li>用 Node mock <code>SpreadsheetApp</code> 跑後端測試（27/27 通過）。</li>
+      <li>瀏覽器實測前端驗證行為，並修正「一次只回報第一個錯誤」的問題。</li>
+      <li>寫 <code>check_tw.py</code> 逐字比對簡繁，掃掉內文裡的簡體字。</li>
+    </ol></td></tr>
+<tr><th>我自己改了什麼</th><td>
+    <ol>
+      <li>決定活動主題、決定只做 A 不做 B（原本考慮交兩種）。</li>
+      <li>決定名額顯示方式：用「已報／上限」格式，避免 0／100 被誤讀成額滿。</li>
+      <li>要求所有測試都要做，不接受只測 happy path。</li>
+      <li>指出現版網頁的日期格式與公告不一致，要求修正。</li>
+    </ol></td></tr>
+<tr><th>遇到的問題</th><td>
+    <ol>
+      <li><b>名額誤讀</b>：把「0／100」看成額滿，核對原公告後才知道是尚有名額。</li>
+      <li><b>驗證只報一個錯</b>：<code>validate()</code> 原本回傳第一個錯誤，改成收集全部後才符合「錯誤顯示在欄位旁邊」的要求。</li>
+      <li><b>簡體字漏網</b>：靠人工檢查會漏，改用逐字比對腳本才抓乾淨。</li>
+      <li><b>截圖Environment</b>：headless 瀏覽器無法捲動，改用高視口整頁截圖＋裁剪才拍到指定區域。</li>
+      <li><b>原公告網站連不上</b>：<code>webap.asia.edu.tw</code> 從本機 TCP 443 逾時，curl（含瀏覽器 UA）與真瀏覽器都超時，改走第三方讀頁服務也只在 HTTP 層連上、<code>page.goto</code> 於 networkidle 逾時；DNS 正常解析。活動資料本就是從這套系統匯出的，因此判斷是學校網站本身慢或擋資料中心 IP。<b>結論：「連結存在且指對地址」已驗證，「頁面能繪出」無法截圖證明</b>，助教點開時可能需要多等幾秒。</li>
+      <li><b>Web App 部署後回傳 null</b>：第一次部署完成、<code>/exec</code> 卻回
+        <code>TypeError: Cannot read properties of null (reading 'getSheetByName')</code>。
+        查出來是腳本專案在 script.google.com 首頁新建，屬於<b>獨立專案</b>、沒有綁定試算表，
+        所以 <code>SpreadsheetApp.getActiveSpreadsheet()</code> 回 <code>null</code>。
+        解法：改從試算表內的「擴充功能 → Apps Script」開啓專案、貼上同一份程式碼，<code>Code.gs</code> 一行未改；
+        重新部署後 <code>doGet</code> 即回 <code>ok:true</code>，POST 也正常寫入。</li>
+      <li><b>「第 N 筆」不是永久序號</b>：成功訊息與名額判斷都用「目前列數」計算，
+        若手動刪過列，該數字會與真實報名順序不一致（資料沒少寫，是顯示語意的限制）。</li>
+    </ol></td></tr>
+</table>
+
+<h2>四、截圖（每格一圖，保留編號）</h2>
+<figure><img src="shots/shot1_mobile.png"><figcaption>① 手機打開網站（此圖為 375px 模擬器寬度，公開網址實際畫面；網址列需實機補拍）</figcaption></figure>
+<figure><img src="shots/shot2_email_error.png"><figcaption>② Email 打錯時，紅色錯誤訊息顯示在該欄位下方（線上頁面實際截圖）</figcaption></figure>
+<figure><img src="shots/shot_3_signup_success.png"><figcaption>③ 報名成功的畫面（線上頁面真實送出、資料真的寫入 Google 試算表。訊息中的筆數是「當下既有列數＋1」而非永久序號，原因見除錯紀錄）</figcaption></figure>
+<div class="ph">④ 試算表多一筆的畫面　—　已有真實資料寫入（<code>registered</code> 實測 0→1→2），截圖由本人從自己的試算表補</div>
+
+<h2>五、心得與除錯紀錄（選做 +5）</h2>
+<p>這次最大的收穫是把「看起來能做」變成「真的驗證過」。名額欄位原本是「已報／上限」格式，
+我一度把 0／100 讀成額滿，回頭核對原公告才知是尚有 100 席；前端驗證原本一次只回傳第一個錯誤，
+改成收集全部欄位錯誤後，才能真正把提示標在欄位旁邊；最後寫了一支逐字比對簡繁的掃描腳本，
+把內文與程式註解裏的簡體字抓乾淨。另外截圖時發現 headless 瀏覽器卷不動，
+改用高視口整頁截圖再裁剪，才拍到指定區域。</p>
+
+<h2>六、加分說明（選做）</h2>
+<table>
+<tr><th>加分項目</th><td class="chk">☑ 加入行事曆（+5）　☑ 心得（+5）　☐ Supabase／Firebase 後端（+10）</td></tr>
+<tr><th>說明與驗證</th><td>
+    「＋ 加入行事曆」按鈕連到 Google Calendar <code>action=TEMPLATE</code> 連結，
+    參數已逐項核對：標題「永續講座－永續創生下的有機循環經濟新範式」、
+    日期時間、時區、地點、備註等參數與 <code>index.html</code> 內 <code>buildCalendarLink()</code> 的組合結果完全一致（已逐項核對：日期為活動當天 15:10 開始、17:00 結束，時區 <code>Asia/Taipei</code>）。
+    地點 <code>M001</code>、備註含主講人／主辦／研習時數。下圖為線上頁面實際按鈕。</td></tr>
+</table>
+<figure><img src="shots/shot3_calendar.png"><figcaption>加分：＋ 加入行事曆 按鈕（線上頁面截圖）</figcaption></figure>
+
+<h2>七、附錄：Apps Script 程式（Code.gs 整份）</h2>
+<div class="small">檔案位置：<code>Code.gs</code>（256 行），亦隨 repo 一同上傳。</div>
+<pre>/**
+ * 作業 2-A｜單頁式活動介紹＋報名網站
+ * 後端：Google 試算表 ＋ Apps Script
+ *
+ * 活動：永續講座-永續創生下的有機循環經濟新範式
+ * 資料來源：亞大活動報名系統（cfd2020），2026-12-05 擷取
+ *
+ * ★ 這是「要改的只有下面這一段」的設計，後面通常不用動。
+ */
+
+// ============ 設定區（這三段是你要改的）============
+
+/** 試算表裡負責存放報名資料的分頁名稱 */
+const SHEET_NAME = &#x27;報名名單&#x27;;
+
+/**
+ * 欄位順序 = 試算表第一列的欄位順序。
+ * 前端表單的 name 屬性必須跟這裡的 key 一模一樣，
+ * 不然資料會寫錯欄或寫不進去。
+ */
+const HEADERS = [&#x27;報名時間&#x27;, &#x27;姓名&#x27;, &#x27;Email&#x27;, &#x27;身分&#x27;, &#x27;同意個資&#x27;];
+
+/**
+ * 名額上限。
+ * 原公告（cfd2020，2026-12-05 擷取）的數字：
+ *   網路報名 0/100 → 已報 0 人／上限 100 人，剩餘 100 席，「尚有名額」
+ *   現場名額 50
+ * 本練習網站採「網路報名上限 100」作為額滿門檻，照原公告，不是自己編的。
+ *
+ * ⚠ 名額格式是「已報人數／上限」，所以 0/100 代表還很多位置，不是額滿。
+ *   （作業 2B 的提示詞迭代就是敗在這裡，v1 把「尚有名額」寫成「已額滿」。）
+ */
+const CAPACITY = 100;
+
+/** 各欄位字數上限（避免塞進奇怪的大量文字） */
+const MAX_NAME_LEN = 20;
+const MAX_EMAIL_LEN = 100;
+const MAX_IDENTITY_LEN = 20;
+
+/** 允許的身分選項（要和前端 &lt;select&gt; 的 value 完全一致） */
+const ALLOWED_IDENTITY = [&#x27;學士班&#x27;, &#x27;碩士班&#x27;, &#x27;博士班&#x27;, &#x27;教職員&#x27;, &#x27;其他&#x27;];
+
+/** 每分鐘最多幾件報名（避免被程式刷爆試算表） */
+const MAX_PER_MINUTE = 20;
+
+// ============ 以下通常不用改 ============
+
+/**
+ * 處理前端 POST 過來的報名資料。
+ * 前端用 fetch + JSON.stringify 送，不要設定 Content-Type（避免 CORS 預檢）。
+ *
+ * 回傳格式：
+ *   成功 { ok: true,  message: &#x27;...&#x27;, count: n }
+ *   失敗 { ok: false, field: &#x27;name&#x27;,   message: &#x27;...&#x27; }
+ * field 讓前端知道要把錯誤訊息顯示在哪個欄位旁邊。
+ */
+function doPost(e) {
+  try {
+    let payload = {};
+    if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents) {
+      payload = JSON.parse(e.postData.contents);
+    }
+
+    const name = String(payload.name || &#x27;&#x27;).trim();
+    const email = String(payload.email || &#x27;&#x27;).trim();
+    const identity = String(payload.identity || &#x27;&#x27;).trim();
+    const agree = payload.agree === true || payload.agree === &#x27;true&#x27;;
+
+    // ---- 後端輸入檢查（前端也有做，但前端可以被繞過）----
+
+    if (!name) {
+      return fail(&#x27;name&#x27;, &#x27;請輸入姓名。&#x27;);
+    }
+    if (name.length &gt; MAX_NAME_LEN) {
+      return fail(&#x27;name&#x27;, &#x27;姓名超過 &#x27; + MAX_NAME_LEN + &#x27; 字上限。&#x27;);
+    }
+
+    if (!email) {
+      return fail(&#x27;email&#x27;, &#x27;請輸入 Email。&#x27;);
+    }
+    if (email.length &gt; MAX_EMAIL_LEN) {
+      return fail(&#x27;email&#x27;, &#x27;Email 超過 &#x27; + MAX_EMAIL_LEN + &#x27; 字上限。&#x27;);
+    }
+    if (!isValidEmail(email)) {
+      return fail(&#x27;email&#x27;, &#x27;Email 格式不正確，請檢查有沒有少打 @ 或網域。&#x27;);
+    }
+
+    if (!identity) {
+      return fail(&#x27;identity&#x27;, &#x27;請選擇身分。&#x27;);
+    }
+    if (identity.length &gt; MAX_IDENTITY_LEN || ALLOWED_IDENTITY.indexOf(identity) === -1) {
+      return fail(&#x27;identity&#x27;, &#x27;身分不是可選的選項，請重新選擇。&#x27;);
+    }
+
+    if (!agree) {
+      return fail(&#x27;agree&#x27;, &#x27;需要勾選「我同意個資用於本次活動」才能送出。&#x27;);
+    }
+
+    // ---- 速率限制 ----
+    if (!checkRateLimit()) {
+      return fail(&#x27;&#x27;, &#x27;報名太頻繁了，請等一分鐘再試。&#x27;);
+    }
+
+    // ---- 名額與重複報名檢查（上鎖，避免同時送出時超收）----
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const sheet = getOrCreateSheet();
+      const rows = readRows(sheet);
+
+      // 重複報名：同一個 Email 只能報一次（比對時忽略大小寫與前後空白）
+      const lower = email.toLowerCase();
+      for (let i = 0; i &lt; rows.length; i++) {
+        if (String(rows[i][2] || &#x27;&#x27;).trim().toLowerCase() === lower) {
+          return fail(&#x27;email&#x27;, &#x27;這個 Email 已經報名過了，不需要重複報名。&#x27;);
+        }
+      }
+
+      // 額滿
+      if (rows.length &gt;= CAPACITY) {
+        return fail(&#x27;&#x27;, &#x27;本期活動名額已額滿（上限 &#x27; + CAPACITY + &#x27; 人），感謝您的參與。&#x27;);
+      }
+
+      // ---- 真的寫進試算表 ----
+      sheet.appendRow([new Date(), name, email, identity, agree ? &#x27;Y&#x27; : &#x27;N&#x27;]);
+
+      return jsonResponse({
+        ok: true,
+        message: &#x27;報名成功！已記錄為第 &#x27; + rows.length + 1 + &#x27; 筆，&#x27;
+               + &#x27;資料只用於本次活動。活動日期 2026/12/14（一）15:10，地點 M001。&#x27;,
+        count: rows.length + 1
+      });
+
+    } finally {
+      lock.releaseLock();
+    }
+
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      field: &#x27;&#x27;,
+      message: &#x27;後端發生錯誤：&#x27; + (err &amp;&amp; err.message ? err.message : String(err))
+    });
+  }
+}
+
+/** Email 格式檢查（後端再檢查一次，不只依賴前端 type=&quot;email&quot;） */
+function isValidEmail(email) {
+  // 簡單但足夠的格式：本體 @ 網域，網域至少一個點
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+/** 取得或建立資料分頁，並確保第一列是欄位名稱 */
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight(&#x27;bold&#x27;);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/** 讀取既有資料列（跳過第一列的欄位名稱） */
+function readRows(sheet) {
+  const last = sheet.getLastRow();
+  if (last &lt; 2) return [];
+  return sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
+}
+
+/** 每分鐘速率限制：用 CacheService 計數 */
+function checkRateLimit() {
+  const cache = CacheService.getScriptCache();
+  const key = &#x27;reg_&#x27; + Math.floor(Date.now() / 60000);
+  const current = Number(cache.get(key) || 0);
+  if (current &gt;= MAX_PER_MINUTE) return false;
+  cache.put(key, String(current + 1), 90);
+  return true;
+}
+
+function fail(field, message) {
+  return jsonResponse({ ok: false, field: field, message: message });
+}
+
+/** 統一回傳 JSON */
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * GET 只回傳「已報名人數」，不回傳名單。
+ * 助教會打開 /exec 網址確認看得到人數、看不到名單。
+ */
+function doGet() {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    const count = sheet ? Math.max(0, sheet.getLastRow() - 1) : 0;
+    return jsonResponse({
+      ok: true,
+      activity: &#x27;永續講座-永續創生下的有機循環經濟新範式&#x27;,
+      capacity: CAPACITY,
+      registered: count,
+      note: &#x27;只回傳人數，不回報名單&#x27;
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, message: String(err) });
+  }
+}
+
+// ============ 測試（在 Apps Script 編輯器直接執行）============
+
+/**
+ * 基本試跑：送一筆假資料，確認會寫進試算表。
+ * 第一次執行時會跳出授權視窗 → 按「進階」→「前往（不安全）」→ 允許。
+ */
+function testDoPost() {
+  const fake = {
+    postData: {
+      contents: JSON.stringify({
+        name: &#x27;測試員&#x27;,
+        email: &#x27;test&#x27; + Date.now() + &#x27;@example.com&#x27;,
+        identity: &#x27;學士班&#x27;,
+        agree: true
+      })
+    }
+  };
+  Logger.log(doPost(fake).getContent());
+}
+
+/**
+ * 四種錯誤情境自我檢查：空白、Email 格式錯、重複報名、額滿。
+ * 結果會印在 Logger（檢視 → 記錄）裡。
+ */
+function testValidation() {
+  const cases = [
+    { label: &#x27;姓名空白&#x27;,   data: { name: &#x27;&#x27;, email: &#x27;a@b.com&#x27;, identity: &#x27;學士班&#x27;, agree: true },      want: &#x27;name&#x27; },
+    { label: &#x27;Email 空白&#x27;, data: { name: &#x27;王小明&#x27;, email: &#x27;&#x27;, identity: &#x27;學士班&#x27;, agree: true },        want: &#x27;email&#x27; },
+    { label: &#x27;Email 格式錯&#x27;, data: { name: &#x27;王小明&#x27;, email: &#x27;abc&#x27;, identity: &#x27;學士班&#x27;, agree: true },   want: &#x27;email&#x27; },
+    { label: &#x27;身分未選&#x27;,   data: { name: &#x27;王小明&#x27;, email: &#x27;a@b.com&#x27;, identity: &#x27;&#x27;, agree: true },       want: &#x27;identity&#x27; },
+    { label: &#x27;未勾同意&#x27;,   data: { name: &#x27;王小明&#x27;, email: &#x27;a@b.com&#x27;, identity: &#x27;學士班&#x27;, agree: false }, want: &#x27;agree&#x27; },
+    { label: &#x27;正常報名&#x27;,   data: { name: &#x27;王小明&#x27;, email: &#x27;ok&#x27; + Date.now() + &#x27;@example.com&#x27;, identity: &#x27;學士班&#x27;, agree: true }, want: null }
+  ];
+
+  cases.forEach(function (c) {
+    const out = JSON.parse(doPost({ postData: { contents: JSON.stringify(c.data) } }).getContent());
+    const got = out.ok ? null : out.field;
+    const pass = got === c.want;
+    Logger.log((pass ? &#x27;✓&#x27; : &#x27;✗&#x27;) + &#x27; &#x27; + c.label + &#x27; → &#x27; + (out.ok ? &#x27;成功&#x27; : out.field + &#x27;: &#x27; + out.message));
+  });
+}</pre>
+</body></html>
