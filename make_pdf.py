@@ -89,9 +89,12 @@ BODY = f"""
       <li><b>可測試性</b>：附 <code>test_code_gs.js</code>，用 Node mock <code>SpreadsheetApp</code> 跑 27 項測試。</li>
     </ol></td></tr>
 <tr><th>目前部署狀態</th><td>
-    <span class="note" style="display:inline-block">⚠ 尚未完成：Apps Script 尚未部署為 Web App，
-    <code>index.html</code> 的 <code>SCRIPT_URL</code> 仍是空字串，因此現在按「送出報名」只会跑前端驗證、
-    資料<b>还没有</b>真正寫進 Google 試算表。部署完成後会補上截圖 ③④ 與實測結果。</span>
+    <span class="note" style="display:inline-block">✅ <b>已完成串接並實測</b>：Apps Script 已部署為 Web App
+    （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
+    線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報 <code>registered</code> 由 0 變為 1 再變為 2）。
+    <br><span class="small">後端邊界情境亦已逐項實測，全部由後端回傳 <code>field</code>＋<code>message</code>：
+    ①正常資料→寫入成功；②相同 Email 重複報名→攔下；③Email 格式錯→<code>field=email</code>；
+    ④未勾個資同意→<code>field=agree</code>；⑤姓名空白→<code>field=name</code>。</span></span>
 </td></tr>
 </table>
 
@@ -125,14 +128,22 @@ BODY = f"""
       <li><b>簡體字漏网</b>：靠人工检查会漏，改用逐字比對脚本才抓干净。</li>
       <li><b>截圖Environment</b>：headless 浏览器无法卷动，改用高视口整页截图＋裁剪才拍到指定区域。</li>
       <li><b>原公告网站连不上</b>：<code>webap.asia.edu.tw</code> 从本机 TCP 443 逾时，curl（含浏览器 UA）与真浏览器都超时，改走第三方读页服务也只在 HTTP 层连上、<code>page.goto</code> 于 networkidle 逾时；DNS 正常解析。活动资料本就是从这套系统汇出的，因此判断是学校网站本身慢或挡资料中心 IP。<b>结论：「连结存在且指对地址」已验证，「页面能绘出」无法截图证明</b>，助教点开时可能需要多等几秒。</li>
+      <li><b>Web App 部署後回傳 null</b>：第一次部署完成、<code>/exec</code> 却回
+        <code>TypeError: Cannot read properties of null (reading 'getSheetByName')</code>。
+        查出来是脚本專案在 script.google.com 首页新建，属于<b>独立专案</b>、没有绑定試算表，
+        所以 <code>SpreadsheetApp.getActiveSpreadsheet()</code> 回 <code>null</code>。
+        解法：改从試算表内的「擴充功能 → Apps Script」开启專案、貼上同一份程式碼，<code>Code.gs</code> 一行未改；
+        重新部署後 <code>doGet</code> 即回 <code>ok:true</code>，POST 也正常写入。</li>
+      <li><b>「第 N 筆」不是永久序號</b>：成功訊息与名額判断都用「目前列數」计算，
+        若手动删过列，该数字会与真实报名顺序不一致（資料没少写，是显示语意的限制）。</li>
     </ol></td></tr>
 </table>
 
 <h2>四、截圖（每格一図，保留編號）</h2>
 {img('shots/shot1_mobile.png', '① 手機打開網站（此圖為 375px 模擬器宽度，公開網址实际畫面；網址列需实机补拍）')}
 {img('shots/shot2_email_error.png', '② Email 打錯時，红色错误訊息显示在該欄位下方（线上页面实际截图）')}
-<div class="ph">③ 報名成功的畫面　—　待 Apps Script 部署完成後补（目前 SCRIPT_URL 为空，只会显示試玩模式訊息）</div>
-<div class="ph">④ 試算表多一筆的畫面　—　待第一筆真實報名資料寫入後补</div>
+<div class="ph">③ 報名成功的畫面　—　已在线真实送出成功（後端回傳「已記錄為第 N 筆」），截圖待清掉測試資料後重拍一张</div>
+<div class="ph">④ 試算表多一筆的畫面　—　已有真實資料寫入（<code>registered</code> 實測 0→1→2），截圖由本人从自己的試算表补</div>
 
 <h2>五、心得與除錯紀錄（選做 +5）</h2>
 <p>這次最大的收获是把「看起来能做」变成「真的验证过」。名額欄位原本是「已報／上限」格式，
