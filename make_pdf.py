@@ -10,7 +10,7 @@ SID   = '112021073'
 NAME  = '袁浩瑋（hwyuen）'
 OWNER = '112021073（本題直接用學號當網頁負責人編號）'
 EVENT = '永續講座－永續創生下的有機循環經濟新範式'
-SRC   = 'https://webap.asia.edu.tw/cfd2020/#/X01/X01FALL'
+SRC   = 'https://webap.asia.edu.tw/cfd2020'   # 與網頁紅橫幅「查看原始公告」所連網址一致
 SITE  = 'https://http404-not-found.github.io/asia-event-signup/'
 REPO  = 'https://github.com/HTTP404Not-Found/asia-event-signup'
 
@@ -164,6 +164,11 @@ for _a, _b in _VARIANT_FIX:
     BODY = BODY.replace(_a, _b)
 _leak = [c for c, _ in _VARIANT_FIX if c in BODY]
 assert not _leak, f'變異字殘留：{_leak}'
+# 独立闸门：不依赖 zhconv 的硬清单（简体／日体变异字）。zhconv 漏掉的字它才抓得到。
+_FORBIDDEN = ('图为说经资门刚笔数时问间发还让开关动务检证实验报单页码读错'
+              '处备与连点内体図爲实决况毎帰検経対応営労転軽駅観拠拡')
+_bad = sorted({c for c in _FORBIDDEN if c in BODY})
+assert not _bad, f'硬清單命中（zhconv 未轉好）：{"".join(_bad)}'
 BODY = BODY.replace('__CODEGS_PLACEHOLDER__', html.escape(CODE))
 
 HTML = f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{BODY}</body></html>"
