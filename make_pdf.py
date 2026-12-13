@@ -91,7 +91,7 @@ BODY = f"""
 <tr><th>目前部署狀態</th><td>
     <span class="note" style="display:inline-block">✅ <b>已串接上線：連線與資料寫入皆實測通過</b>　<span class="small">（但成功訊息的筆數顯示有 Bug，修正版<b>尚待重新部署</b>，詳见下方 ⚠）</span>：Apps Script 已部署為 Web App
     （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
-    線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回報 <code>registered</code> 由 0 變為 1 再變為 2）。
+    線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回报 <code>registered</code>由 0→1→2，最终與試算表的 5 列一致；见截圖④）。
     <br><span class="small">⚠ <b>待辦</b>：修正筆數顯示 Bug 的版本目前只在本機 repo，<b>線上 <code>/exec</code> 仍是舊版</b>（Apps Script 需帳號擁有者在編輯器「部署 → 管理部署作業 → 版本：新版本」手動更新，AI 端無該專案權限）。</span>
     <br><span class="small">後端邊界情境亦已逐項實測，全部由後端回傳 <code>field</code>＋<code>message</code>：
     (1)正常資料→寫入成功；(2)相同 Email 重複報名→攔下；(3)Email 格式錯→<code>field=email</code>；
@@ -147,7 +147,7 @@ BODY = f"""
 {img('shots/shot1_mobile.png', '① 手機打開網站（此圖為 375px 模擬器宽度，公開網址实际畫面；網址列需实机补拍）')}
 {img('shots/shot2_email_error.png', '② Email 打錯時，红色错误訊息显示在該欄位下方（线上页面实际截图）')}
 {img('shots/shot_3_signup_success.png', '③ 報名成功的畫面（線上頁面真實送出、资料真的寫入 Google 試算表。圖中顯示「第 11 筆」是当时线上旧版码的字串串接 Bug（见除错纪录），修正版需重新部署后才生效）')}
-<div class="ph">④ 試算表多一筆的畫面　—　已有真實資料寫入（<code>registered</code> 實測 0→1→2），截圖由本人从自己的試算表补</div>
+{img('shots/shot4_sheet_rows.png', '④ Google 試算表實際寫入的報名資料（欄位：報名時間／姓名／Email／身分／同意個資）。第 2–4 列是本人的後端連線測試資料、第 5–6 列是本人從線上頁面實際送出的報名，共 5 筆，與 Web App doGet 回報的 registered＝5 一致。')}
 
 <h2>五、心得與除錯紀錄（選做 +5）</h2>
 <p>這次最大的收获是把「看起来能做」变成「真的验证过」。名額欄位原本是「已報／上限」格式，
