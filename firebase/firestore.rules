@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// 作業 2A — Firebase Firestore 安全規則（建議直接貼到 Console → Firestore → 規則）
+//
+// 設計取捨（會如實寫進 PDF）：
+//  * 前端是靜態頁面（GitHub Pages），没有登入机制，所以「重複報名檢查」与「名額顯示」
+//    都需要讀取權限，无法做到只允許建立。
+//  * 為降低個資外洩：文件 id 用 email 的 SHA-256（不可反推），文件內只存
+//    emailHash／maskedEmail（如 t**@test.com），不存完整 email 明文。
+//  * 只允许建立与读取，禁止用户端更新与删除（删除交给拥有服务端密钥的管理端）。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function validSignup(d) {
+      return d.name      is string && d.name.size()      >  0 && d.name.size()      <= 50
+          && d.emailHash is string && d.emailHash.matches('^[0-9a-f]{64}$')
+          && d.masked    is string && d.masked.size()    <= 80
+          && d.identity  in ['學士班', '碩士班']
+          && d.agree     == true
+          && d.createdAt == request.time;
+    }
+
+    match /signups/{emailHash} {
+      allow read:  if true;
+      allow create: if validSignup(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}
