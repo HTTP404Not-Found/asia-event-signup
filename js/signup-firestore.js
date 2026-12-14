@@ -92,7 +92,7 @@ export async function submitSignup({ name, email, identity, agree }) {
   }
 }
 
-// 給 UI 用的安全包裝：Firestore 在網路異常或設定錯誤時可能不返回，
+// 給 UI 用的安全包裝：Firestore 在網路或設定出錯時可能不返回，
 // 逾時後回一則可讀的錯誤，避免使用者卡在「送出中」。
 export async function submitSignupWithTimeout(payload, ms = 12000) {
   const timer = new Promise(r => setTimeout(() => r({ timedOut: true }), ms));
