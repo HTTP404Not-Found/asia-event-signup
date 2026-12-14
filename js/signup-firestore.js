@@ -26,12 +26,13 @@ function maskEmail(email) {
 // ---------- 前端驗證（與原 validate() 同一套規則，回錯誤陣列） ----------
 export function validate({ name, email, identity, agree }) {
   const errors = [];
-  if (!name || name.trim().length === 0)        errors.push({ field: 'name',     msg: '請填入姓名' });
-  if (!name || name.trim().length > 50)         errors.push({ field: 'name',     msg: '姓名不得超過 50 字' });
+  const push = (field, msg) => { if (!errors.some(e => e.field === field)) errors.push({ field, msg }); };
+  if (!name || name.trim().length === 0)        push('name', '請填入姓名');
+  else if (name.trim().length > 50)             push('name', '姓名不得超過 50 字');
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-                                                errors.push({ field: 'email',    msg: '請填入有效的 Email' });
-  if (!identity)                                errors.push({ field: 'identity', msg: '請選擇身分' });
-  if (!agree)                                   errors.push({ field: 'agree',    msg: '請勾選同意個資處理' });
+                                                push('email', '請填入有效的 Email');
+  if (!identity)                                push('identity', '請選擇身分');
+  if (!agree)                                   push('agree', '請勾選同意個資處理');
   return errors;
 }
 
@@ -45,7 +46,7 @@ export async function refreshQuota(quotaEl, fallbackText) {
     quotaEl.classList.toggle('quota-open', n < CAPACITY);
   } catch (e) {
     // 讀不到就退回公告值，不擋報名流程
-    quotaEl.textContent = `${fallbackText}（公告值，未取得即時名額）`;
+    quotaEl.textContent = `${fallbackText}（未取得即時名額）`;
   }
 }
 
@@ -89,4 +90,17 @@ export async function submitSignup({ name, email, identity, agree }) {
     return { ok: false, field: 'network',
              msg: `寫入失敗（${code}）：請稍後再試，或與主辦單位聯繫。` };
   }
+}
+
+// 給 UI 用的安全包裝：Firestore 在網路異常或設定錯誤時可能不返回，
+// 逾時後回一則可讀的錯誤，避免使用者卡在「送出中」。
+export async function submitSignupWithTimeout(payload, ms = 12000) {
+  const timer = new Promise(r => setTimeout(() => r({ timedOut: true }), ms));
+  const work  = submitSignup(payload);
+  const res   = await Promise.race([work, timer]);
+  if (res && res.timedOut) {
+    return { ok: false, field: 'network',
+             msg: `送出逾時（超過 ${Math.round(ms / 1000)} 秒未獲得回應）：請確認網路或稍後再試。` };
+  }
+  return res;
 }

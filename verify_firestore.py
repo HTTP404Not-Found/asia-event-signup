@@ -14,6 +14,7 @@
 注意：金鑰只從環境變數 FS_KEY 讀取，不寫死在檔案裏、不進 git。
 """
 import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+from typing import cast
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
@@ -34,7 +35,8 @@ def access_token() -> str:
               'aud': 'https://oauth2.googleapis.com/token', 'iat': now, 'exp': now + 3600,
               'scope': 'https://www.googleapis.com/auth/datastore'}
     body = b64(json.dumps(claims, separators=(',', ':')).encode())
-    key = serialization.load_pem_private_key(k['private_key'].encode(), password=None)
+    key = cast(serialization.PrivateKey,
+               serialization.load_pem_private_key(k['private_key'].encode(), password=None))
     sig = base64.urlsafe_b64encode(
         key.sign(f'{head}.{body}'.encode(), padding.PKCS1v15(), hashes.SHA256())).rstrip(b'=').decode()
     req = urllib.request.Request('https://oauth2.googleapis.com/token', data=urllib.parse.urlencode(
@@ -55,9 +57,10 @@ def call(method: str, url: str, tok: str, payload=None):
 
 
 def main():
+    global KEY_PATH
     if not KEY_PATH or not os.path.exists(KEY_PATH):
         sys.exit('請先 export FS_KEY=<服務帳戶金鑰路徑>')
-    assert KEY_PATH, 'FS_KEY 未設定'
+    assert isinstance(KEY_PATH, str)
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'count'
     tok = access_token()
 
