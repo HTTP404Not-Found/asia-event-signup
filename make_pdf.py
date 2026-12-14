@@ -13,6 +13,9 @@ EVENT = '永續講座－永續創生下的有機循環經濟新範式'
 SRC   = 'https://webap.asia.edu.tw/cfd2020'   # 與網頁紅橫幅「查看原始公告」所連網址一致
 SITE  = 'https://http404-not-found.github.io/asia-event-signup/'
 REPO  = 'https://github.com/HTTP404Not-Found/asia-event-signup'
+SHEET_ID = '1hE4A8-I3_4j7IZeVgGg7TEV6CilLB8PcDcLQWFXN4cY'
+assert len(SHEET_ID) == 44 and SHEET_ID == SHEET_ID.strip(), '試算表 id 長度/空白異常'
+SHEET_URL = f'https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit?usp=sharing'
 
 def img(path, caption):
     p = os.path.join(BASE, path)
@@ -67,6 +70,8 @@ BODY = f"""
 <tr><th>公開網址</th><td><a href="{SITE}">{SITE}</a></td></tr>
 <tr><th>GitHub 儲存庫／公開方式</th><td><a href="{REPO}">{REPO}</a><br>
     <span class="small">GitHub Pages（public repo，branch main 根目錄）；Bootstrap 5.3.8 用 CDN。</span></td></tr>
+<tr><th>報名資料存放位置</th><td><a href="{SHEET_URL}" style="font-size:9pt; word-break:break-all">{SHEET_URL}</a><br>
+    <span class="small">Google 試算表，工作表「報名名單」，欄位：報名時間／姓名／Email／身分／同意個資；目前 5 筆（見截圖④）。</span></td></tr>
 </table>
 
 <h2>二、後端說明</h2>
@@ -91,7 +96,7 @@ BODY = f"""
 <tr><th>目前部署狀態</th><td>
     <span>✅ <b>已串接上線：連線與資料寫入皆實測通過</b>　<span class="small">（但成功訊息的筆數顯示有 Bug，修正版<b>尚待重新部署</b>，詳见下方 ⚠）</span>：Apps Script 已部署為 Web App
     （執行身分「我」、存取權「所有人」），<code>index.html</code> 的 <code>SCRIPT_URL</code> 已填入該 <code>/exec</code> 網址。
-    線上頁面按下「送出報名」會真的寫進 Google 試算表（實測：GET 回报 <code>registered</code>由 0→1→2，最终與試算表的 5 列一致；见截圖④）。
+    線上頁面按下「送出報名」會真的寫進 Google 試算表（網址見第一節「報名資料存放位置」；實測：GET 回报 <code>registered</code>由 0→1→2，最终與試算表的 5 列一致；见截圖④）。
     <br><span class="small">⚠ <b>待辦</b>：修正筆數顯示 Bug 的版本目前只在本機 repo，<b>線上 <code>/exec</code> 仍是舊版</b>（Apps Script 需帳號擁有者在編輯器「部署 → 管理部署作業 → 版本：新版本」手動更新，AI 端無該專案權限）。</span>
     <br><span class="small">後端邊界情境亦已逐項實測，全部由後端回傳 <code>field</code>＋<code>message</code>：
     (1)正常資料→寫入成功；(2)相同 Email 重複報名→攔下；(3)Email 格式錯→<code>field=email</code>；
