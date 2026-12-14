@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""作業 2A — Firestore 服务端验证脚本（只用 stdlib + cryptography）。
+"""作業 2A — Firestore 服務端驗證腳本（只用 stdlib + cryptography）。
 
-用 Firebase Admin SDK 服务帐户金鑰铸 OAuth2 token，直接打 Firestore REST API，
-用来在「前端送出一笔之后」从服务端证明资料真的写进去了、且笔数对得上。
+用 Firebase Admin SDK 服務帳戶金鑰鑄 OAuth2 token，直接打 Firestore REST API，
+用來在「前端送出一筆之後」從服務端證明資料真的寫進去了、且筆數對得上。
 
 用法：
   export FS_KEY=/path/to/hw3-b07b9-firebase-adminsdk-*.json
   python3 verify_firestore.py list                 # 列出 signups 全部文件
-  python3 verify_firestore.py count                # 只报笔数
-  python3 verify_firestore.py add 姓名 email        # 写一笔测试资料（服务端）
+  python3 verify_firestore.py count                # 只報筆數
+  python3 verify_firestore.py add 姓名 email        # 寫一筆測試資料（服務端）
   python3 verify_firestore.py query <emailHash64>   # 用 REST runQuery 查指定 hash
 
-注意：金鑰只从环境变数 FS_KEY 读取，不写死在档案里、不进 git。
+注意：金鑰只從環境變數 FS_KEY 讀取，不寫死在檔案裏、不進 git。
 """
 import base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
@@ -87,7 +87,7 @@ def main():
             'identity': {'stringValue': '碩士班'}, 'agree': {'booleanValue': True},
             'createdAt': {'timestampValue': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}}}
         code, data = call('PATCH', f'{BASE}/documents/{COLL}/{h}', tok, payload)
-        print(f'HTTP {code} — 写入 emailHash={h[:16]}…', 'OK' if code == 200 else data)
+        print(f'HTTP {code} — 寫入 emailHash={h[:16]}…', 'OK' if code == 200 else data)
 
     elif cmd == 'query':
         h = sys.argv[2]
@@ -97,7 +97,7 @@ def main():
                                       'op': 'EQUAL', 'value': {'stringValue': h}}}}}
         code, data = call('POST', f'{BASE}:runQuery', tok, q)
         rows = [r for r in data if 'document' in r] if isinstance(data, list) else []
-        print(f'HTTP {code} — 符合该 emailHash 的文件数：{len(rows)}')
+        print(f'HTTP {code} — 符合該 emailHash 的文件數：{len(rows)}')
 
     else:
         sys.exit('用法：list | count | add <姓名> <email> | query <emailHash>')

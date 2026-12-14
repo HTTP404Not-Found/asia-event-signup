@@ -1,5 +1,5 @@
-// 作業 2A — 报名送出与名额显示（Firebase Firestore 版，取代原 Apps Script /exec 版）
-// 採 modular SDK v13（ESM，从 gstatic CDN 载入了，不需要 bundler）。
+// 作業 2A — 報名送出與名額顯示（Firebase Firestore 版，取代原 Apps Script /exec 版）
+// 採 modular SDK v13（ESM，從 gstatic CDN 載入了，不需要 bundler）。
 // 全程只用 textContent，不用 innerHTML。
 import { initializeApp }        from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import { getFirestore, doc, setDoc, getDoc, collection, query, getCountFromServer,
@@ -11,7 +11,7 @@ const app  = initializeApp(FIREBASE_CONFIG);
 const db   = getFirestore(app);
 
 // ---------- 工具 ----------
-// 文件 id 用 email 的 SHA-256：同一 email 重复送会被挡（id 相同 → 已存在），
+// 文件 id 用 email 的 SHA-256：同一 email 重複送會被擋（id 相同 → 已存在），
 // 且 id 本身不能反推回 email。
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text.trim().toLowerCase()));
@@ -23,7 +23,7 @@ function maskEmail(email) {
   return `${head}${'*'.repeat(Math.max(1, user.length - 1))}@${domain}`;
 }
 
-// ---------- 前端验证（与原 validate() 同一套规则，回错误阵列） ----------
+// ---------- 前端驗證（與原 validate() 同一套規則，回錯誤陣列） ----------
 export function validate({ name, email, identity, agree }) {
   const errors = [];
   if (!name || name.trim().length === 0)        errors.push({ field: 'name',     msg: '請填入姓名' });
@@ -35,7 +35,7 @@ export function validate({ name, email, identity, agree }) {
   return errors;
 }
 
-// ---------- 名额（已报／上限） ----------
+// ---------- 名額（已報／上限） ----------
 export async function refreshQuota(quotaEl, fallbackText) {
   try {
     const snap = await getCountFromServer(query(collection(db, COLLECTION)));
@@ -44,13 +44,13 @@ export async function refreshQuota(quotaEl, fallbackText) {
     quotaEl.classList.toggle('quota-full', n >= CAPACITY);
     quotaEl.classList.toggle('quota-open', n < CAPACITY);
   } catch (e) {
-    // 读不到就退回公告值，不挡报名流程
+    // 讀不到就退回公告值，不擋報名流程
     quotaEl.textContent = `${fallbackText}（公告值，未取得即時名額）`;
   }
 }
 
-// ---------- 送出报名 ----------
-// 回传 { ok, message, field? }，与原本 Apps Script 版的回传结构一致，方便前端沿用错误显示逻辑。
+// ---------- 送出報名 ----------
+// 回傳 { ok, message, field? }，與原本 Apps Script 版的回傳結構一致，方便前端沿用錯誤顯示邏輯。
 export async function submitSignup({ name, email, identity, agree }) {
   const errors = validate({ name, email, identity, agree });
   if (errors.length) return { ok: false, ...errors[0] };
@@ -59,19 +59,19 @@ export async function submitSignup({ name, email, identity, agree }) {
     const emailHash = await sha256Hex(email);
     const ref = doc(db, COLLECTION, emailHash);
 
-    // 1) 重复报名检查
+    // 1) 重複報名檢查
     const existing = await getDoc(ref);
     if (existing.exists()) {
       return { ok: false, field: 'email', msg: '這個 Email 已經報名過了，不需要重複填寫' };
     }
 
-    // 2) 额满检查
+    // 2) 額滿檢查
     const cnt = await getCountFromServer(query(collection(db, COLLECTION)));
     if (cnt.data().count >= CAPACITY) {
       return { ok: false, field: 'capacity', msg: `名額已額滿（上限 ${CAPACITY} 人），本次未能報名` };
     }
 
-    // 3) 写入（email 只存 SHA-256 与遮罩后的型态，不存明文）
+    // 3) 寫入（email 只存 SHA-256 與遮罩後的型態，不存明文）
     await setDoc(ref, {
       name:      name.trim(),
       emailHash,
